@@ -1,0 +1,29 @@
+spring:
+  mail:
+    host: localhost
+    port: 25
+    username: test
+    password: test
+
+jwt:
+  secret: dGVzdC1zZWNyZXQtcG91ci1sZXMtdGVzdHMtdW5pcXVlbWVudC1uZS1qYW1haXMtdXRpbGlzZXItZW4tcHJvZA==
+  expiration-ms: 900000
+  refresh-expiration-ms: 604800000
+
+app:
+  storage:
+    dir: ./storage-test
+  backup:
+    dir: ./backups-test
+    retention-jours: 30
+    pg-dump-path: pg_dump
+    pg-restore-path: pg_restore
+    # Filet de sécurité indépendant de tout test individuel : aucun test ne doit pouvoir arrêter
+    # la JVM de Maven (cf. BackupService.restaurer / planifierRedemarrageSiActive).
+    restart-after-restore: false
+  mail:
+    from: test@ecole.test
+  sms:
+    api-url: ""
+    api-key: ""
+    sender: EcoleTest

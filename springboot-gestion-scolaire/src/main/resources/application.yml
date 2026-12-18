@@ -1,0 +1,146 @@
+server:
+  port: 8080
+  # Laisse les requêtes en cours (d'autres établissements, la base étant partagée) se terminer
+  # avant extinction - pertinent notamment pour le redémarrage auto-déclenché après une
+  # restauration de sauvegarde (cf. BackupService.restaurer).
+  shutdown: graceful
+  tomcat:
+    threads:
+      # Défauts Spring Boot (200/10) bien trop bas pour un pic de connexions simultanées (ex.
+      # rentrée des cours) : au-delà, les requêtes excédentaires attendent dans accept-count puis
+      # sont rejetées. Valeurs à recalibrer selon le nombre de coeurs/la RAM du serveur cible.
+      max: ${TOMCAT_THREADS_MAX:400}
+      min-spare: ${TOMCAT_THREADS_MIN_SPARE:20}
+    accept-count: ${TOMCAT_ACCEPT_COUNT:200}
+
+spring:
+  application:
+    name: gestion-scolaire
+
+  lifecycle:
+    timeout-per-shutdown-phase: 10s
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:gestion_scolaire}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      # Défaut Spring Boot (10) : sous un pic de charge, les requêtes au-delà de ce nombre
+      # attendent une connexion libre puis échouent après connection-timeout (SQLTransientConnectionException,
+      # typiquement remontée en 500 côté API) - cf. docker-compose.yml (Postgres par défaut :
+      # max_connections=100, laisser de la marge si plusieurs instances de l'app tournent en parallèle).
+      maximum-pool-size: ${DB_POOL_MAX:50}
+      minimum-idle: ${DB_POOL_MIN_IDLE:10}
+      connection-timeout: ${DB_POOL_CONNECTION_TIMEOUT_MS:30000}
+
+
+  jpa:
+    hibernate:
+      # ddl-auto=validate en production ; le schéma est géré par Flyway.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+jwt:
+  secret: ${JWT_SECRET:c2VjcmV0LWRlLWRldi1nZXN0aW9uLXNjb2xhaXJlLWNoYW5nZXotbW9pLWVuLXByb2R1Y3Rpb24tMjAyNg==}
+  # Le rafraîchissement automatique via /api/auth/refresh (cf. ErrorInterceptor côté frontend) reste
+  # transparent pour l'utilisateur ; ces durées sont volontairement généreuses pour éviter toute
+  # déconnexion perçue pendant une session de travail active - la déconnexion volontaire après
+  # inactivité est gérée séparément côté frontend (InactiviteService, 3 minutes).
+  expiration-ms: ${JWT_EXPIRATION_MS:7200000}
+  refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:2592000000}
+
+app:
+  # URL publique du frontend Angular - utilisée pour construire le lien cliquable dans l'e-mail
+  # de réinitialisation de mot de passe (cf. ReinitialisationMotDePasseServiceImpl).
+  frontend-url: ${FRONTEND_URL:https://gestionscolaire-83am.netlify.app}
+  storage:
+    # Répertoire où sont écrits les PDF générés (cartes, bulletins).
+    dir: ${STORAGE_DIR:./storage}
+  backup:
+    # Sauvegarde quotidienne automatique de la base ET des fichiers (storage/) - cf.
+    # "Sauvegarde & reprise" ; procédure de restauration dans docs/SAUVEGARDE_RESTAURATION.md.
+    dir: ${BACKUP_DIR:./backups}
+    retention-jours: ${BACKUP_RETENTION_JOURS:30}
+    pg-dump-path: ${PG_DUMP_PATH:pg_dump}
+    pg-restore-path: ${PG_RESTORE_PATH:pg_restore}
+    # Après une restauration, l'application s'arrête volontairement pour repartir sur un état
+    # propre (pool de connexions, cache Hibernate, revalidation Flyway) - redémarrage automatique
+    # sous Docker/superviseur (restart: unless-stopped), manuel sinon (ex. mvn spring-boot:run).
+    restart-after-restore: ${BACKUP_RESTART_AFTER_RESTORE:true}
+  securite:
+    # Protection contre le brute force sur /api/auth/login (cf. TentativeConnexionListener) :
+    # verrouillage temporaire après trop d'échecs successifs, remis à zéro dès une connexion réussie.
+    tentatives-max-connexion: ${TENTATIVES_MAX_CONNEXION:5}
+    duree-verrouillage-minutes: ${DUREE_VERROUILLAGE_MINUTES:15}
+    # Durée de validité du lien de réinitialisation de mot de passe envoyé par e-mail (jeton à
+    # usage unique) - cf. ReinitialisationMotDePasseServiceImpl.
+    reinitialisation-expiration-minutes: ${REINITIALISATION_EXPIRATION_MINUTES:30}
+  mail:
+    from: ${MAIL_FROM:no-reply@ecole.test}
+
+    provider: ${MAIL_PROVIDER:smtp}
+    gas-url: ${GAS_URL:}
+    gas-token: ${GAS_TOKEN:}
+
+  sms:
+    # Passerelle SMS générique par HTTP POST (compatible Orange SMS API, Twilio, etc.
+    # selon le format attendu par le fournisseur - à adapter dans HttpSmsGateway).
+    api-url: ${SMS_API_URL:}
+    api-key: ${SMS_API_KEY:}
+    sender: ${SMS_SENDER:EcoleGestion}
+
+logging:
+  level:
+    # "debug" loggue l'intégralité des requêtes SQL (utile en développement) : sous forte charge,
+    # ce volume d'écriture I/O devient lui-même un goulot d'étranglement - défaut "warn" sûr en
+    # production, repasser à "debug" localement via LOGGING_LEVEL_HIBERNATE_SQL si besoin.
+    org.hibernate.SQL: ${LOGGING_LEVEL_HIBERNATE_SQL:warn}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Seuls ces deux endpoints sont activés - env/beans/metrics restent désactivés même si
+        # quelqu'un essayait de les atteindre. health/info sont rendus publics (permitAll) dans
+        # SecurityConfig : aucune donnée sensible, un healthcheck n'a pas de jeton - cf.
+        # docs/OBSERVABILITE.md.
+        include: health,info
+  endpoint:
+    health:
+      # Le détail par composant (ex. "db") n'est pas sensible ici (pas de mot de passe/requête
+      # affichés, juste UP/DOWN) - utile pour diagnostiquer sans avoir à se connecter au serveur.
+      show-details: always
+  health:
+    mail:
+      # Un échec d'envoi d'e-mail (SMTP non configuré/indisponible) ne doit jamais faire paraître
+      # l'application DOWN dans son ensemble - cohérent avec JavaMailEmailGateway.envoyer(), qui
+      # journalise et renvoie false sans jamais lever d'exception (cf. le flux de mot de passe
+      # généré automatiquement, qui doit réussir même si l'e-mail de notification échoue).
+      enabled: false

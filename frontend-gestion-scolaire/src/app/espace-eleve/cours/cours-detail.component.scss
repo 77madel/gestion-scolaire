@@ -1,0 +1,168 @@
+@import '../../ecole/_ui-ecole.scss';
+
+.cours-detail {
+  &__retour {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--ui-text-muted);
+    font-size: 0.85rem;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--ui-brand);
+    }
+  }
+
+  &__accordeon {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    background: none;
+    border: none;
+    font-weight: 600;
+    padding: 0.25rem 0;
+  }
+
+  &__chevron--ouvert {
+    transform: rotate(180deg);
+    transition: transform 0.15s ease;
+  }
+
+  &__badge-total {
+    background: var(--ui-surface-muted);
+    color: var(--ui-text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.25rem 0.6rem;
+    border-radius: 50px;
+  }
+
+  &__recherche {
+    position: relative;
+    max-width: 420px;
+
+    input {
+      border-radius: 50px;
+      padding-left: 2.5rem;
+    }
+
+    &-icone {
+      position: absolute;
+      left: 0.9rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ui-text-muted);
+    }
+  }
+}
+
+.arbo-racine {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 700;
+  color: var(--ui-brand);
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-bottom: 0.5rem;
+
+  &:hover {
+    background: var(--ui-surface-sunken);
+  }
+}
+
+.arbo-contenu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-left: 0.75rem;
+}
+
+.arbo-dossier {
+  &__entete {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 10px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--ui-surface-sunken);
+    }
+  }
+
+  &__icone {
+    color: var(--ui-brand);
+  }
+
+  &__titre {
+    font-weight: 600;
+  }
+
+  &__compte {
+    color: var(--ui-text-muted);
+    font-size: 0.78rem;
+  }
+
+  &--ouvert > &__entete {
+    background: var(--ui-surface-muted);
+  }
+
+  &__contenu {
+    padding-left: 1.6rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+}
+
+.arbo-support {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 8px;
+  color: var(--ui-text-muted);
+  font-size: 0.9rem;
+
+  &:hover {
+    background: var(--ui-surface-muted);
+  }
+
+  &__cliquable {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-grow: 1;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--ui-brand);
+    }
+  }
+
+  &__telecharger {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border: none;
+    background: transparent;
+    border-radius: 7px;
+    color: var(--ui-text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:hover {
+      background: var(--ui-brand-soft);
+      color: var(--ui-brand);
+    }
+  }
+}

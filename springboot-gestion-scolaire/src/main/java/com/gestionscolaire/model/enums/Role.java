@@ -1,0 +1,19 @@
+package com.gestionscolaire.model.enums;
+
+/** Rôle du compte utilisateur (Utilisateur.role). */
+public enum Role {
+    ADMINISTRATEUR,
+    SECRETARIAT,
+    RESPONSABLE_PEDAGOGIQUE,
+    ENSEIGNANT,
+    PARENT,
+    ELEVE,
+    /**
+     * Rôle plateforme, au-dessus des établissements (pas un rôle d'établissement) - seul rôle
+     * habilité à déclencher/lister/télécharger les sauvegardes de la base partagée
+     * (cf. SecurityConfig, BackupService). Ne peut jamais être attribué via
+     * UtilisateurController/UtilisateurServiceImpl (seul un script de déploiement crée ce compte) -
+     * cf. docs/MULTI_ETABLISSEMENT.md.
+     */
+    SUPER_ADMIN
+}

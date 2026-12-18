@@ -1,0 +1,63 @@
+services:
+
+  db:
+    image: postgres:16
+    container_name: gestion-scolaire-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-gestion_scolaire}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-root}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-gestion_scolaire}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gestion-scolaire-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-gestion_scolaire}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      # Utilisée pour construire le lien cliquable dans l'e-mail de réinitialisation de mot de
+      # passe (cf. ReinitialisationMotDePasseServiceImpl) - adapter si le frontend n'est pas sur
+      # localhost (ex. domaine de prod).
+      FRONTEND_URL: ${FRONTEND_URL:-https://gestionscolaire-83am.netlify.app}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      # Volumes nommés (pas de bind mount) : un bind mount hérite des permissions du dossier
+      # hôte et casse le chown vers appuser fait dans le Dockerfile. Sans ces volumes, backups/
+      # fichiers générés ne survivent qu'à un simple restart, pas à une recréation du conteneur.
+      - backup_data:/app/backups
+      - storage_data:/app/storage
+    healthcheck:
+      test: ["CMD", "curl", "-f", "https://gestionscolaire-83am.netlify.app/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  db_data:
+  backup_data:
+  storage_data:

@@ -1,0 +1,84 @@
+@import './carte-eleve-visual';
+
+.cartes-grille {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); // 3 cartes par ligne
+  gap: 24px;
+}
+@media (max-width: 1100px) { .cartes-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px)  { .cartes-grille { grid-template-columns: 1fr; } }
+
+.carte-bloc { break-inside: avoid; }
+
+.carte-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.btn-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: #eef0f3;
+  color: #6b7280;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease, transform .1s ease;
+
+  &:hover:not(:disabled) { background: #0b1f4d; color: #fff; transform: translateY(-1px); }
+  &:active:not(:disabled) { transform: translateY(0); }
+  &:disabled { opacity: .4; cursor: not-allowed; }
+
+  &-primary:hover:not(:disabled) { background: #0b1f4d; }
+  &-warning:hover:not(:disabled) { background: #b8923f; }
+  &-danger:hover:not(:disabled) { background: #d9534f; }
+}
+
+:host-context(.dark) {
+  .btn-action {
+    background: #1c1f25;
+    color: #96a2b4;
+
+    &:hover:not(:disabled) { background: #0b1f4d; color: #fff; }
+  }
+}
+
+.photo-saisie-cadre {
+  width: 160px;
+  height: 200px;
+  border-radius: 10px;
+  background: #e3e7ee;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 48px;
+  font-weight: 800;
+  color: #0b1f4d;
+  opacity: .9;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, .14);
+
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  .cartes-grille { grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .carte-eleve { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* ======================================================================
+   Chrome de la page (onglets, barre d'outils) - ne concerne pas le visuel
+   imprimable de la carte élève (.carte-eleve), importé plus haut et inchangé.
+   Classes communes : voir _ui-ecole.scss (fond/texte/bordures réactifs au
+   mode sombre via les variables --ui-*, cf. src/assets/scss/_theme-tokens.scss).
+   ====================================================================== */
+@import '../_ui-ecole.scss';

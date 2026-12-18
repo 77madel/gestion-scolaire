@@ -1,0 +1,131 @@
+@import '../_ui-ecole.scss';
+
+/* ---------- Carte "créneau du jour" (forme spécifique à cette page) ---------- */
+.creneau-carte {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--ui-surface-sunken);
+  border-radius: 16px;
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+
+  &:last-of-type {
+    margin-bottom: 0;
+  }
+
+  &__icone {
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--ui-brand-soft);
+    color: var(--ui-brand);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__infos {
+    flex-grow: 1;
+    min-width: 200px;
+  }
+
+  &__heure {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--ui-text);
+  }
+
+  &__detail {
+    font-size: 0.82rem;
+    color: var(--ui-text-muted);
+  }
+}
+
+/* ---------- Ligne d'appel ---------- */
+.appel-ligne {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--ui-border);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &__eleve {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 200px;
+    flex-grow: 1;
+  }
+
+  &__avatar {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--ui-brand);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.78rem;
+  }
+
+  &__nom {
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--ui-text);
+  }
+
+  &__statuts {
+    display: flex;
+    gap: 0.4rem;
+    flex-shrink: 0;
+  }
+
+  &__motif {
+    max-width: 220px;
+  }
+}
+
+.btn-statut {
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface);
+  color: var(--ui-text-muted);
+  font-weight: 600;
+  font-size: 0.78rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &--vert.btn-statut--actif {
+    background: #2e7d32;
+    border-color: #2e7d32;
+    color: #fff;
+  }
+
+  &--rouge.btn-statut--actif {
+    background: #d32f2f;
+    border-color: #d32f2f;
+    color: #fff;
+  }
+
+  &--orange.btn-statut--actif {
+    background: #b26a00;
+    border-color: #b26a00;
+    color: #fff;
+  }
+}

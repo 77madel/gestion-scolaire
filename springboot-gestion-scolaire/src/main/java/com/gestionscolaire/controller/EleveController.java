@@ -1,0 +1,191 @@
+package com.gestionscolaire.controller;
+
+import org.springframework.data.web.PageableDefault;
+
+import org.springframework.data.domain.Pageable;
+
+import org.springframework.data.domain.Page;
+
+import com.gestionscolaire.dto.EleveDto;
+import com.gestionscolaire.model.Eleve;
+import com.gestionscolaire.model.Utilisateur;
+import com.gestionscolaire.model.enums.StatutDossier;
+import com.gestionscolaire.model.enums.StatutScolarite;
+import com.gestionscolaire.repository.UtilisateurRepository;
+import com.gestionscolaire.service.EleveService;
+import com.gestionscolaire.service.JournalAuditService;
+import com.gestionscolaire.storage.StorageService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/eleves")
+@RequiredArgsConstructor
+public class EleveController {
+
+    private final EleveService eleveService;
+    private final UtilisateurRepository utilisateurRepository;
+    private final StorageService storageService;
+    private final JournalAuditService journalAuditService;
+
+    /** Liste globale réservée au personnel - cf. COM-03 (un parent/élève ne doit pas pouvoir lister tous les élèves). */
+    @GetMapping
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE')")
+    public Page<EleveDto> findAll(@RequestParam(required = false) StatutScolarite statut,
+                                   @RequestParam(required = false) String q,
+                                   @PageableDefault(size = 20) Pageable pageable) {
+        // "Ses élèves" uniquement pour l'enseignant - cf. matrice de rôles (pas tous les élèves
+        // de l'établissement). Les filtres statut/q ne s'appliquent qu'à la vue personnel complète.
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean estEnseignant = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ENSEIGNANT"));
+        Page<Eleve> page;
+        if (estEnseignant) {
+            page = eleveService.findByEnseignantConnecte(pageable);
+        } else if (statut != null) {
+            page = eleveService.findByStatutScolarite(statut, pageable);
+        } else if (q != null && !q.isBlank()) {
+            page = eleveService.rechercherParNom(q, pageable);
+        } else {
+            page = eleveService.findAll(pageable);
+        }
+        return page.map(this::toDto);
+    }
+
+    /** Corbeille : élèves soft-supprimés de l'établissement courant - cf. plan "Soft-delete". */
+    @GetMapping("/supprimes")
+    public List<EleveDto> supprimes() {
+        return eleveService.findSupprimes().stream().map(this::toDto).toList();
+    }
+
+    @GetMapping("/{id}")
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+                    + "or @securityService.isSelfOrChild(#id, authentication)")
+    public EleveDto findById(@PathVariable UUID id) {
+        return toDto(eleveService.findById(id));
+    }
+
+    /** Recherche par matricule réservée au personnel - cf. COM-03 (sinon énumération triviale des élèves). */
+    /** Dossier élève du compte ÉLÈVE actuellement connecté - cf. COM-03. */
+    @GetMapping("/moi")
+    public EleveDto moi() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        com.gestionscolaire.model.Utilisateur utilisateur = utilisateurRepository.findByLogin(authentication.getName())
+                .orElseThrow(() -> new com.gestionscolaire.exception.ResourceNotFoundException("Utilisateur introuvable."));
+        return toDto(eleveService.findByUtilisateurId(utilisateur.getId()));
+    }
+
+    @GetMapping("/matricule/{matricule}")
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE')")
+    public EleveDto findByMatricule(@PathVariable String matricule) {
+        return toDto(eleveService.findByMatricule(matricule));
+    }
+
+    /** Vérifie les doublons (nom, prénom, date de naissance) avant validation - cf. INS-05. */
+    @GetMapping("/doublons")
+    public List<EleveDto> detecterDoublons(@RequestParam String nom, @RequestParam String prenom,
+                                            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateNaissance) {
+        return eleveService.detecterDoublons(nom, prenom, dateNaissance).stream().map(this::toDto).toList();
+    }
+
+    @PostMapping
+    public ResponseEntity<EleveDto> create(@Valid @RequestBody EleveDto dto) {
+        Eleve cree = eleveService.create(toEntity(dto));
+        journalAuditService.tracer(utilisateurConnecte(), "CREATION_ELEVE", "Eleve", cree.getId(),
+                null, cree.getMatricule() + " " + cree.getNom() + " " + cree.getPrenom());
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(cree));
+    }
+
+    @PutMapping("/{id}")
+    public EleveDto update(@PathVariable UUID id, @Valid @RequestBody EleveDto dto) {
+        Eleve existant = eleveService.findById(id);
+        String ancienneValeur = existant.getMatricule() + " " + existant.getNom() + " " + existant.getPrenom();
+        Eleve miseAJour = eleveService.update(id, toEntity(dto));
+        journalAuditService.tracer(utilisateurConnecte(), "MODIFICATION_ELEVE", "Eleve", id,
+                ancienneValeur, miseAJour.getMatricule() + " " + miseAJour.getNom() + " " + miseAJour.getPrenom());
+        return toDto(miseAJour);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        Eleve existant = eleveService.findById(id);
+        eleveService.deleteById(id);
+        journalAuditService.tracer(utilisateurConnecte(), "SUPPRESSION_ELEVE", "Eleve", id,
+                existant.getMatricule() + " " + existant.getNom() + " " + existant.getPrenom(), null);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/restaurer")
+    public EleveDto restaurer(@PathVariable UUID id) {
+        return toDto(eleveService.restaurer(id));
+    }
+
+    @PostMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public EleveDto uploaderPhoto(@PathVariable UUID id, @RequestParam("fichier") MultipartFile fichier) {
+        return toDto(eleveService.uploaderPhoto(id, fichier));
+    }
+
+    @GetMapping("/{id}/photo")
+    @org.springframework.security.access.prepost.PreAuthorize(
+            "hasAnyRole('ADMINISTRATEUR','SECRETARIAT','ENSEIGNANT','RESPONSABLE_PEDAGOGIQUE') "
+                    + "or @securityService.isSelfOrChild(#id, authentication)")
+    public ResponseEntity<byte[]> telechargerPhoto(@PathVariable UUID id) {
+        Eleve eleve = eleveService.findById(id);
+        if (eleve.getPhoto() == null || eleve.getPhoto().isBlank()) {
+            return ResponseEntity.notFound().build();
+        }
+        byte[] contenu = storageService.lire(eleve.getPhoto());
+        MediaType type = eleve.getPhoto().toLowerCase().endsWith(".png") ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG;
+        return ResponseEntity.ok().contentType(type).body(contenu);
+    }
+
+    private Utilisateur utilisateurConnecte() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return null;
+        }
+        return utilisateurRepository.findByLogin(authentication.getName()).orElse(null);
+    }
+
+    private Eleve toEntity(EleveDto dto) {
+        Eleve e = new Eleve();
+        e.setId(dto.id());
+        e.setMatricule(dto.matricule());
+        e.setNom(dto.nom());
+        e.setPrenom(dto.prenom());
+        e.setDateNaissance(dto.dateNaissance());
+        e.setLieuNaissance(dto.lieuNaissance());
+        e.setSexe(dto.sexe());
+        e.setPhoto(dto.photo());
+        e.setAdresse(dto.adresse());
+        e.setStatutScolarite(dto.statutScolarite() != null ? dto.statutScolarite() : StatutScolarite.EN_ATTENTE_DECISION);
+        e.setStatutDossier(dto.statutDossier() != null ? dto.statutDossier() : StatutDossier.EN_ATTENTE);
+        e.setDateInscriptionInitiale(dto.dateInscriptionInitiale() != null ? dto.dateInscriptionInitiale() : java.time.LocalDate.now());
+        e.setNombreRedoublements(dto.nombreRedoublements() != null ? dto.nombreRedoublements() : 0);
+        if (dto.utilisateurId() != null) {
+            utilisateurRepository.findById(dto.utilisateurId()).ifPresent(e::setUtilisateur);
+        }
+        return e;
+    }
+
+    private EleveDto toDto(Eleve e) {
+        return new EleveDto(e.getId(), e.getMatricule(), e.getNom(), e.getPrenom(), e.getDateNaissance(),
+                e.getLieuNaissance(), e.getSexe(), e.getPhoto(), e.getAdresse(), e.getStatutScolarite(),
+                e.getStatutDossier(), e.getDateInscriptionInitiale(),
+                e.getUtilisateur() != null ? e.getUtilisateur().getId() : null, e.getNombreRedoublements());
+    }
+}

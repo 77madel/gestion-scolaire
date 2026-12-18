@@ -1,0 +1,12 @@
+@import '../../_ui-ecole.scss';
+
+/* Campagne de réinscription : pastille "nombre en attente", volontairement rouge (alerte),
+   contrairement à .pastille-compte générique (neutre) de _ui-ecole.scss. */
+.pastille-compte {
+  background: #d32f2f;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.1rem 0.5rem;
+  border-radius: 50px;
+}

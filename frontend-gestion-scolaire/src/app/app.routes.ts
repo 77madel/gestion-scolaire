@@ -1,0 +1,356 @@
+import { Route } from '@angular/router';
+import { MainLayoutComponent } from './layout/app-layout/main-layout/main-layout.component';
+import { AuthGuard } from './core/guard/auth.guard';
+import { RoleGuard } from './core/guard/role.guard';
+import { Role } from './core/models/api/enums';
+import { AuthLayoutComponent } from './layout/app-layout/auth-layout/auth-layout.component';
+import { Page404Component } from './authentication/page404/page404.component';
+
+/** Rôles "personnel d'établissement" - écrans /ecole/** et /dashboard génériques (hors ADMINISTRATEUR seul). */
+const STAFF: Role[] = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE, Role.ENSEIGNANT];
+
+/**
+ * Écrans de gestion administrative jamais accessibles à un compte ENSEIGNANT (données financières,
+ * dossiers élèves complets - création/suppression incluses -, infrastructure de l'établissement) :
+ * un enseignant dispose de ses propres écrans dédiés (espace-enseignant/**, appel, notes) pour ses
+ * besoins pédagogiques courants - cf. DepenseController pour le cas financier.
+ */
+const STAFF_SANS_ENSEIGNANT: Role[] = [Role.ADMINISTRATEUR, Role.SECRETARIAT, Role.RESPONSABLE_PEDAGOGIQUE];
+
+export const APP_ROUTE: Route[] = [
+    {
+        path: '',
+        component: MainLayoutComponent,
+        canActivate: [AuthGuard],
+        children: [
+            { path: '', redirectTo: '/authentication/signin', pathMatch: 'full' },
+            {
+                path: 'dashboard',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTE),
+            },
+            {
+                path: 'mon-compte',
+                loadChildren: () =>
+                    import('./mon-compte/mon-compte.routes').then((m) => m.MON_COMPTE_ROUTE),
+            },
+            {
+                // Accessible à tout rôle connecté, pas de RoleGuard - cf. GuideComponent qui
+                // adapte lui-même son contenu au rôle réellement connecté.
+                path: 'guide',
+                loadChildren: () =>
+                    import('./guide/guide.routes').then((m) => m.GUIDE_ROUTE),
+            },
+            {
+                path: 'espace-enseignant/tableau-de-bord',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT] },
+                loadChildren: () =>
+                    import('./espace-enseignant/tableau-de-bord/tableau-de-bord-enseignant.routes').then((m) => m.ESPACE_ENSEIGNANT_TABLEAU_DE_BORD_ROUTE),
+            },
+            {
+                path: 'espace-enseignant/emploi-du-temps',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT] },
+                loadChildren: () =>
+                    import('./espace-enseignant/emploi-du-temps/emploi-du-temps-enseignant.routes').then((m) => m.ESPACE_ENSEIGNANT_EMPLOI_DU_TEMPS_ROUTE),
+            },
+            {
+                path: 'espace-enseignant/devoirs',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT] },
+                loadChildren: () =>
+                    import('./espace-enseignant/devoirs/devoirs-enseignant.routes').then((m) => m.ESPACE_ENSEIGNANT_DEVOIRS_ROUTE),
+            },
+            {
+                path: 'espace-eleve/devoirs',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE, Role.PARENT] },
+                loadChildren: () =>
+                    import('./espace-eleve/devoirs/devoirs-eleve.routes').then((m) => m.ESPACE_ELEVE_DEVOIRS_ROUTE),
+            },
+            {
+                path: 'espace-enseignant/mes-cours/:id',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT] },
+                loadChildren: () =>
+                    import('./espace-enseignant/mes-cours/detail/mes-cours-detail.routes').then((m) => m.ESPACE_ENSEIGNANT_MES_COURS_DETAIL_ROUTE),
+            },
+            {
+                path: 'espace-enseignant/mes-cours',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ENSEIGNANT] },
+                loadChildren: () =>
+                    import('./espace-enseignant/mes-cours/liste/mes-cours-liste.routes').then((m) => m.ESPACE_ENSEIGNANT_MES_COURS_ROUTE),
+            },
+            {
+                path: 'espace-eleve/dossier',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE, Role.PARENT] },
+                loadChildren: () =>
+                    import('./espace-eleve/dossier/dossier.routes').then((m) => m.ESPACE_ELEVE_DOSSIER_ROUTE),
+            },
+            {
+                path: 'espace-eleve/emploi-du-temps',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE, Role.PARENT] },
+                loadChildren: () =>
+                    import('./espace-eleve/emploi-du-temps/emploi-du-temps-eleve.routes').then((m) => m.ESPACE_ELEVE_EMPLOI_DU_TEMPS_ROUTE),
+            },
+            {
+                path: 'espace-eleve/bulletins',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE, Role.PARENT] },
+                loadChildren: () =>
+                    import('./espace-eleve/bulletins/bulletins-eleve.routes').then((m) => m.ESPACE_ELEVE_BULLETINS_ROUTE),
+            },
+            {
+                path: 'espace-eleve/cours',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE, Role.PARENT] },
+                loadChildren: () =>
+                    import('./espace-eleve/cours/cours.routes').then((m) => m.ESPACE_ELEVE_COURS_ROUTE),
+            },
+            {
+                path: 'espace-eleve/fil',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE, Role.PARENT] },
+                loadChildren: () =>
+                    import('./espace-eleve/fil/fil.routes').then((m) => m.ESPACE_ELEVE_FIL_ROUTE),
+            },
+            {
+                path: 'espace-eleve/absences',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ELEVE, Role.PARENT] },
+                loadChildren: () =>
+                    import('./espace-eleve/absences/absences.routes').then((m) => m.ESPACE_ELEVE_ABSENCES_ROUTE),
+            },
+            {
+                path: 'ecole/annees-scolaires',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/annees-scolaires/annees-scolaires.routes').then((m) => m.ANNEES_SCOLAIRES_ROUTE),
+            },
+            {
+                path: 'ecole/periodes',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/periodes/periodes.routes').then((m) => m.PERIODES_ROUTE),
+            },
+            {
+                path: 'ecole/eleves',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF_SANS_ENSEIGNANT },
+                loadChildren: () =>
+                    import('./ecole/eleves/eleves.routes').then((m) => m.ELEVES_ROUTE),
+            },
+            {
+                path: 'ecole/inscriptions',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/inscriptions/inscriptions.routes').then((m) => m.INSCRIPTIONS_ROUTE),
+            },
+            {
+                path: 'ecole/tuteurs',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/tuteurs/tuteurs.routes').then((m) => m.TUTEURS_ROUTE),
+            },
+            {
+                path: 'ecole/cartes-eleves',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/cartes-eleves/cartes-eleves.routes').then((m) => m.CARTES_ELEVES_ROUTE),
+            },
+            {
+                path: 'ecole/absences',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/absences/absences.routes').then((m) => m.ABSENCES_ROUTE),
+            },
+            {
+                path: 'ecole/decisions-fin-annee',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/decisions-fin-annee/decisions-fin-annee.routes').then((m) => m.DECISIONS_FIN_ANNEE_ROUTE),
+            },
+            {
+                path: 'ecole/sorties-eleves',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/sorties-eleves/sorties-eleves.routes').then((m) => m.SORTIES_ELEVES_ROUTE),
+            },
+            {
+                path: 'ecole/paiements-scolarite',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF_SANS_ENSEIGNANT },
+                loadChildren: () =>
+                    import('./ecole/paiements-scolarite/paiements-scolarite.routes').then((m) => m.PAIEMENTS_SCOLARITE_ROUTE),
+            },
+            {
+                path: 'ecole/depenses',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF_SANS_ENSEIGNANT },
+                loadChildren: () =>
+                    import('./ecole/depenses/depenses.routes').then((m) => m.DEPENSES_ROUTE),
+            },
+            {
+                path: 'ecole/transferts-eleves',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ADMINISTRATEUR] },
+                loadChildren: () =>
+                    import('./ecole/transferts-eleves/transferts-eleves.routes').then((m) => m.TRANSFERTS_ELEVES_ROUTE),
+            },
+            {
+                path: 'ecole/evaluations',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/evaluations/evaluations.routes').then((m) => m.EVALUATIONS_ROUTE),
+            },
+            {
+                path: 'ecole/notes',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/notes/notes.routes').then((m) => m.NOTES_ROUTE),
+            },
+            {
+                path: 'ecole/bulletins',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/bulletins/bulletins.routes').then((m) => m.BULLETINS_ROUTE),
+            },
+            {
+                path: 'ecole/classes',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/classes/classes.routes').then((m) => m.CLASSES_ROUTE),
+            },
+            {
+                path: 'ecole/niveaux',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/niveaux/niveaux.routes').then((m) => m.NIVEAUX_ROUTE),
+            },
+            {
+                path: 'ecole/vitrine',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/vitrine/vitrine.routes').then((m) => m.VITRINE_ROUTE),
+            },
+            {
+                path: 'ecole/filieres',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/filieres/filieres.routes').then((m) => m.FILIERES_ROUTE),
+            },
+            {
+                path: 'ecole/affectations-enseignants',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/affectations-enseignants/affectations-enseignants.routes').then((m) => m.AFFECTATIONS_ENSEIGNANTS_ROUTE),
+            },
+            {
+                path: 'ecole/matieres',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/matieres/matieres.routes').then((m) => m.MATIERES_ROUTE),
+            },
+            {
+                path: 'ecole/enseignants',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/enseignants/enseignants.routes').then((m) => m.ENSEIGNANTS_ROUTE),
+            },
+            {
+                path: 'ecole/salles',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF_SANS_ENSEIGNANT },
+                loadChildren: () =>
+                    import('./ecole/salles/salles.routes').then((m) => m.SALLES_ROUTE),
+            },
+            {
+                path: 'ecole/emploi-du-temps',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/emploi-du-temps/emploi-du-temps.routes').then((m) => m.EMPLOI_DU_TEMPS_ROUTE),
+            },
+            {
+                path: 'ecole/appel',
+                canActivate: [RoleGuard],
+                data: { roles: STAFF },
+                loadChildren: () =>
+                    import('./ecole/appel/appel.routes').then((m) => m.APPEL_ROUTE),
+            },
+            {
+                path: 'ecole/utilisateurs',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.ADMINISTRATEUR] },
+                loadChildren: () =>
+                    import('./ecole/utilisateurs/utilisateurs.routes').then((m) => m.UTILISATEURS_ROUTE),
+            },
+            {
+                path: 'ecole/sauvegardes',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.SUPER_ADMIN] },
+                loadChildren: () =>
+                    import('./ecole/sauvegardes/sauvegarde-list.routes').then((m) => m.SAUVEGARDES_ROUTE),
+            },
+            {
+                path: 'plateforme/dashboard',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.SUPER_ADMIN] },
+                loadChildren: () =>
+                    import('./plateforme/dashboard/dashboard.routes').then((m) => m.PLATEFORME_DASHBOARD_ROUTE),
+            },
+            {
+                path: 'plateforme/etablissements',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.SUPER_ADMIN] },
+                loadChildren: () =>
+                    import('./plateforme/etablissements/etablissements.routes').then((m) => m.PLATEFORME_ETABLISSEMENTS_ROUTE),
+            },
+            {
+                path: 'plateforme/audit',
+                canActivate: [RoleGuard],
+                data: { roles: [Role.SUPER_ADMIN] },
+                loadChildren: () =>
+                    import('./plateforme/audit/audit.routes').then((m) => m.PLATEFORME_AUDIT_ROUTE),
+            },
+        ],
+    },
+    {
+        path: 'authentication',
+        component: AuthLayoutComponent,
+        loadChildren: () =>
+            import('./authentication/auth.routes').then((m) => m.AUTH_ROUTE),
+    },
+    {
+        // Site vitrine public d'un établissement - aucune authentification, hors MainLayoutComponent
+        // (pas de sidebar/en-tête applicatif) - cf. VitrinePubliqueController (backend).
+        path: 'vitrine/:etablissementId',
+        loadChildren: () =>
+            import('./vitrine-publique/vitrine-publique.routes').then((m) => m.VITRINE_PUBLIQUE_ROUTE),
+    },
+    { path: '**', component: Page404Component },
+];

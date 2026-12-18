@@ -1,0 +1,15 @@
+@import '../../_ui-ecole.scss';
+
+/* ---------- Élève rattaché à un tuteur (spécifique à cette page) ---------- */
+.eleve-rattache {
+  &__nom {
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--ui-text);
+  }
+
+  &__matricule {
+    font-size: 0.76rem;
+    color: var(--ui-text-muted);
+  }
+}

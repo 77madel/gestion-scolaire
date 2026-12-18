@@ -1,0 +1,74 @@
+@import '../../ecole/_ui-ecole.scss';
+
+.tuile-resume {
+  border-radius: 18px;
+  padding: 1rem 0.5rem;
+  text-align: center;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-sm);
+
+  &__valeur {
+    font-size: 1.6rem;
+    font-weight: 700;
+  }
+
+  &__libelle {
+    font-size: 0.78rem;
+    color: var(--ui-text-muted);
+    font-weight: 600;
+  }
+
+  &--neutre &__valeur {
+    color: var(--ui-brand);
+  }
+
+  &--vert &__valeur {
+    color: var(--ui-badge-vert-text);
+  }
+
+  &--rouge &__valeur {
+    color: var(--ui-badge-rouge-text);
+  }
+}
+
+.absence-carte {
+  position: relative;
+  background: var(--ui-surface);
+  border-radius: 20px;
+  box-shadow: var(--ui-shadow);
+  padding: 1rem 1.25rem;
+  margin-bottom: 0.9rem;
+  border: 2px solid transparent;
+  transition: border-color 0.2s ease;
+
+  &--surlignee {
+    border-color: var(--ui-brand);
+  }
+
+  &__entete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  &__matiere {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--ui-text);
+  }
+
+  &__meta {
+    color: var(--ui-text-muted);
+    font-size: 0.82rem;
+    margin-top: 0.35rem;
+  }
+
+  &__motif {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--ui-text-muted);
+    font-style: italic;
+  }
+}

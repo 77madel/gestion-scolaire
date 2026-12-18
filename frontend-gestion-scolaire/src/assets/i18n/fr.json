@@ -1,0 +1,15 @@
+{
+  "HEADER":{
+    "SEARCH": {
+      "TEXT": "Rechercher.."
+    }
+  },
+  "MENUITEMS": {
+    "USER":{
+      "POST": "Responsable"
+    },
+    "MAIN": {
+      "TEXT": "-- Principal"
+    }
+  }
+}

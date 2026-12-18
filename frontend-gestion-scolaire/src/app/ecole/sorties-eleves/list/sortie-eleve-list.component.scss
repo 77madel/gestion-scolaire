@@ -1,0 +1,43 @@
+@import '../../_ui-ecole.scss';
+
+/* ---------- Carte "sortie déjà enregistrée" (spécifique à cette page) ---------- */
+.sortie-carte {
+  display: flex;
+  gap: 1rem;
+  background: var(--ui-surface-sunken);
+  border-radius: 16px;
+  padding: 1.1rem 1.3rem;
+
+  &__icone {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--ui-badge-rouge-bg);
+    color: var(--ui-badge-rouge-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.sortie-ligne {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+  color: var(--ui-text);
+  margin-bottom: 0.4rem;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  &__lib {
+    min-width: 160px;
+    color: var(--ui-text-muted);
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+  }
+}

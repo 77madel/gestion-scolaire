@@ -1,0 +1,11 @@
+[build]
+command = "cd frontend-gestion-scolaire && npm install --legacy-peer-deps && npm run build"
+publish = "frontend-gestion-scolaire/dist/oreva/browser"
+
+[build.environment]
+NODE_VERSION = "20"
+
+[[redirects]]
+from = "/*"
+to = "/index.html"
+status = 200
